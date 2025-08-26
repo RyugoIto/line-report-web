@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <title>LINE 関係レポート（結果）</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Meiryo, sans-serif; margin: 24px; }
+    h1,h2,h3 { margin: 0 0 8px; }
+    .grid { display: grid; gap: 18px; }
+    .grid-2 { grid-template-columns: 1fr 1fr; }
+    .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+    .muted { color: #6b7280; font-size: 12px; }
+    .legend { display:flex; gap:12px; margin-top:8px; align-items:center; flex-wrap:wrap; }
+    .tag { background:#f3f4f6; border-radius:999px; padding:2px 8px; font-size:12px; }
+    svg text { font-size: 11px; fill: #111827; }
+    a.btn { display:inline-block; margin: 8px 0 16px; padding: 8px 12px; border-radius: 8px; background:#111827; color:#fff; text-decoration:none; }
+  </style>
+</head>
+<body>
+  <h1>解析結果</h1>
+  <a class="btn" href="/">← 別のファイルを解析</a>
+  <div id="meta" class="muted"></div>
+
+  <div class="grid grid-2" style="margin-top:16px">
+    <div class="card">
+      <h2 id="sec1-title">1. 感情割合</h2>
+      <div id="pie-wrap" class="grid grid-2"></div>
+      <div class="legend">
+        <span class="tag">ポジティブ</span>
+        <span class="tag">ネガティブ</span>
+        <span class="tag">ニュートラル</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2 id="sec2-title">2. コミュニケーションスタイル（MBTI優勢軸）</h2>
+      <div id="bars-wrap" class="grid grid-2"></div>
+      <div class="muted">優勢側を差分×0.35でブースト表示（可視化強調）</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h2>3. キーワード頻度ランキング（スコア）</h2>
+    <div class="muted">スコア = 出現発言数 / 総発言数 × 150</div>
+    <div id="kw-table"></div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h2>4. 関係性スコア & 総評</h2>
+    <div id="summary"></div>
+  </div>
+
+  <script>
+    const report = __DATA_PLACEHOLDER__;
+
+    const me = report.names?.self ?? "自分";
+    const you = report.names?.partner ?? "相手";
+    const fr = report.period?.from ?? "不明";
+    const to = report.period?.to ?? "不明";
+    d3.select("#meta").text(`期間：${fr} 〜 ${to}　参加者：${me} と ${you}`);
+    d3.select("#sec1-title").text(`1. 感情割合（${me} / ${you}）`);
+    d3.select("#sec2-title").text(`2. コミュニケーションスタイル（MBTI優勢軸：${me} / ${you}）`);
+
+    function drawPie(sel, title, s) {
+      const data = [
+        {label: "ポジティブ", value: +s.positive || 0},
+        {label: "ネガティブ", value: +s.negative || 0},
+        {label: "ニュートラル", value: +s.neutral  || 0},
+      ];
+      const size = 180, r = size/2;
+      const color = d3.scaleOrdinal().domain(data.map(d=>d.label)).range(["#4CAF50","#F44336","#9E9E9E"]);
+      const wrap = sel.append("div");
+      wrap.append("div").style("text-align","center").style("font-weight","700").text(title);
+      const svg = wrap.append("svg").attr("width", size).attr("height", size).append("g").attr("transform", `translate(${r},${r})`);
+      const pie = d3.pie().sort(null).value(d=>d.value)(data);
+      const arc = d3.arc().innerRadius(0).outerRadius(r);
+      svg.selectAll("path").data(pie).join("path").attr("d", arc).attr("fill", d => color(d.data.label));
+      svg.selectAll("text").data(pie).join("text").attr("transform", d => `translate(${arc.centroid(d)})`).attr("dy",".35em").attr("text-anchor","middle").text(d => d.data.value ? `${d.data.value}%` : "");
+    }
+    const s_me = report.sentiment?.self ?? {};
+    const s_you = report.sentiment?.partner ?? {};
+    const pieWrap = d3.select("#pie-wrap");
+    drawPie(pieWrap, me, s_me);
+    drawPie(pieWrap, you, s_you);
+
+    function dominantRows(ax){
+      const pairs=[["E","I"],["S","N"],["T","F"],["J","P"]], amp=0.35, rows=[];
+      for(const [a,b] of pairs){
+        const va=+ax[a]||0, vb=+ax[b]||0;
+        const domL=va>=vb?a:b, domV=va>=vb?va:vb, subV=va>=vb?vb:va;
+        const label=`${domL}(vs ${domL===a?b:a})`;
+        const boost=Math.min(100, Math.round(domV + Math.max(0, domV - subV)*amp));
+        rows.push({label, value: boost});
+      }
+      return rows;
+    }
+    function drawBars(sel, title, ax, color){
+      const rows=dominantRows(ax);
+      sel.append("div").style("font-weight","700").style("margin-bottom","6px").text(`${title}（優勢）`);
+      const w=360, pad=12, h=26*rows.length+pad*2, maxw=w-pad*2;
+      const svg=sel.append("svg").attr("width", w).attr("height", h);
+      rows.forEach((r,i)=>{
+        const y=pad+i*26, barY=y+4, bw=Math.round(maxw*(r.value/100));
+        svg.append("text").attr("x",pad).attr("y",y).text(r.label);
+        svg.append("rect").attr("x",pad).attr("y",barY).attr("width",bw).attr("height",8).attr("rx",3).attr("fill",color);
+        svg.append("text").attr("x",pad+bw+6).attr("y",barY+7).text(r.value+"%");
+      });
+    }
+    const ax_me = report.mbti_axes?.self ?? {};
+    const ax_you = report.mbti_axes?.partner ?? {};
+    const barsWrap = d3.select("#bars-wrap");
+    drawBars(barsWrap, me,  ax_me,  "#1976D2");
+    drawBars(barsWrap, you, ax_you, "#9C27B0");
+
+    function renderKwTable(sel, kws, total){
+      const table=sel.append("table").style("border-collapse","collapse").style("width","100%");
+      const thead=table.append("thead"), tbody=table.append("tbody");
+      const addTh=t=>thead.append("th").style("text-align", t==="スコア"||t==="出現発言数"?"right":"left").style("border-bottom","1px solid #e5e7eb").style("padding","6px 8px").text(t);
+      addTh("キーワード"); addTh("出現発言数"); addTh("スコア");
+      (kws||[]).slice(0,10).forEach(item=>{
+        const word=item.word||""; const occ=item.occurrences??item.count??0;
+        const score=Math.round(((occ/Math.max(1,total))*150)*10)/10;
+        const tr=tbody.append("tr");
+        const td=(t,right=false)=>tr.append("td").style("padding","6px 8px").style("border-bottom","1px solid #f3f4f6").style("text-align",right?"right":"left").text(t);
+        td(word); td(occ,true); td(score,true);
+      });
+    }
+    renderKwTable(d3.select("#kw-table"), report.keywords_top10, report.total_msgs);
+
+    const rel = report.relationship_score;
+    const overall = report.summary?.overall ?? "";
+    const sp=(s_me.positive||0)+(s_you.positive||0);
+    const sn=(s_me.negative||0)+(s_you.negative||0);
+    const tilt=sp>=sn?"ポジティブ基調":"慎重基調";
+    const tf=((+ax_me.T||0)+(+ax_you.T||0))>=((+ax_me.F||0)+(+ax_you.F||0))?"論理寄り":"共感寄り";
+    const jp=((+ax_me.J||0)+(+ax_you.J||0))>=((+ax_me.P||0)+(+ax_you.P||0))?"計画的":"柔軟的";
+    const extra=`全体トーンは「${tilt}」。意思決定は「${tf}」、進め方は「${jp}」になりやすい傾向。`;
+    const sum=d3.select("#summary");
+    if(Number.isInteger(rel)) sum.append("div").html(`<b>関係性スコア：</b>${rel}/100　<span class="muted">（0–39 注意/立て直し｜40–59 様子見｜60–79 安定｜80–100 良好）</span>`);
+    if (overall) sum.append("p").text(overall);
+    sum.append("p").text(extra);
+  </script>
+</body>
+</html>

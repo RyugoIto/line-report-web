@@ -1,0 +1,27 @@
+/* default.css — 読みやすさ重視 */
+@page { size: A4; margin: 12mm; }
+
+body { 
+  font-family: "Meiryo","Yu Gothic","Hiragino Kaku Gothic ProN", sans-serif; 
+  color:#111; 
+  margin:0; 
+}
+
+h1 { font-size:28px; margin:0 0 8px; }
+h2 { 
+  font-size:18px; 
+  margin:24px 0 10px; 
+  padding:10px 12px; 
+  background:#f4f7fa; 
+  border-left:6px solid #1976D2; 
+}
+p, li { line-height:1.8; font-size:14px; }
+
+ul { margin-left:1.2em; }
+
+table { border-collapse:collapse; width:100%; }
+th, td { border:1px solid #ddd; padding:6px 8px; font-size:13px; }
+
+code { background:#f0f3f5; padding:2px 4px; border-radius:4px; }
+
+svg text { fill:#333; font-family: inherit; }

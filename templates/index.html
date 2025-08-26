@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LINE関係レポート（アップロード）</title>
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, Meiryo, sans-serif; margin: 24px; }
+  .card { max-width: 700px; padding: 16px; border: 1px solid #e5e7eb; border-radius: 12px; }
+  label { display:block; margin: 12px 0 4px; font-weight: 600; }
+  input[type="text"], input[type="date"] { width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 8px; }
+  button { margin-top: 16px; padding: 10px 16px; border: none; border-radius: 8px; background: #111827; color: #fff; cursor: pointer; }
+</style>
+<body>
+  <h1>LINE関係レポート（D3可視化版）</h1>
+  <p>LINEのトーク履歴（.txt）をアップロードして解析します。OpenAIキーはサーバ側にのみ保持されます。</p>
+  <div class="card">
+    <form action="/analyze" method="post" enctype="multipart/form-data">
+      <label>トーク履歴ファイル（.txt）</label>
+      <input type="file" name="chat_file" accept=".txt" required>
+
+      <label>あなたのLINE名（任意・ヒント）</label>
+      <input type="text" name="self_name" placeholder="例：りゅうご">
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div>
+          <label>期間開始（任意）</label>
+          <input type="date" name="date_from">
+        </div>
+        <div>
+          <label>期間終了（任意）</label>
+          <input type="date" name="date_to">
+        </div>
+      </div>
+
+      <label>モデル（任意）</label>
+      <input type="text" name="model" value="gpt-4o-mini">
+
+      <button type="submit">解析する</button>
+    </form>
+  </div>
+</body>
+</html>

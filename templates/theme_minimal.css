@@ -1,0 +1,18 @@
+/* theme_minimal.css — ミニマル */
+@page { size: A4; margin: 12mm; }
+
+body { 
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, "Yu Gothic", sans-serif; 
+  color:#0a0a0a; 
+}
+
+h1 { font-size:24px; margin:0 0 6px; font-weight:700; }
+h2 { 
+  font-size:16px; 
+  margin:20px 0 8px; 
+  border-bottom:1px solid #e5e7eb; 
+  padding-bottom:6px; 
+}
+p, li { line-height:1.7; font-size:13.5px; }
+
+svg text { fill:#111; }

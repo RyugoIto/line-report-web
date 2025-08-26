@@ -1,0 +1,21 @@
+/* theme_corporate.css — コーポレート風（インディゴ系） */
+@page { size: A4; margin: 14mm; }
+
+body { 
+  font-family: "Meiryo","Yu Gothic", sans-serif; 
+  color:#0f172a; 
+}
+
+h1 { font-size:26px; letter-spacing:.2px; margin:0 0 8px; }
+h2 { 
+  font-size:17px; 
+  margin:24px 0 10px; 
+  padding:10px 12px; 
+  background:#eef2ff; 
+  border-left:6px solid #4338ca; 
+  color:#1e1b4b; 
+}
+
+p, li { line-height:1.75; font-size:13.5px; }
+
+svg text { fill:#1f2937; }
